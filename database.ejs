@@ -1,0 +1,41 @@
+var FIREBASE_PATCH_URL = "https://krishna-c885a-default-rtdb.firebaseio.com/faceLock.json?auth=n6toJosUofxk1nxQAW4djMeSL8eEJcLdGGtLH9fZ";
+
+
+var MASTER_FILE_ID = "1agXWED-SLKvEkeQb58yubvU6b77vpA48";
+
+function doGet(e) {
+  var action = e.parameter.action;
+  
+  
+  if (action === "getMaster") {
+    try {
+      var file = DriveApp.getFileById(MASTER_FILE_ID);
+      var base64 = Utilities.base64Encode(file.getBlob().getBytes());
+      var result = { "status": "success", "image": "data:" + file.getMimeType() + ";base64," + base64 };
+      return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+    } catch(err) {
+      return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": err.toString()})).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  
+  
+  if (action === "update") {
+    var type = e.parameter.type;
+    var payload = {};
+    if (type === "unlock") {
+      payload = { "lockStatus": 1, "buzzerStatus": 0 };
+    } else if (type === "buzzer") {
+      payload = { "lockStatus": 0, "buzzerStatus": 1 };
+    }
+    
+    var options = {
+      "method": "patch",
+      "contentType": "application/json",
+      "payload": JSON.stringify(payload)
+    };
+    UrlFetchApp.fetch(FIREBASE_PATCH_URL, options);
+    return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  return ContentService.createTextOutput(JSON.stringify({"status": "invalid_action"})).setMimeType(ContentService.MimeType.JSON);
+}
